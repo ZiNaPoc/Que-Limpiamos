@@ -95,11 +95,11 @@ model solicitudes {
   id                    Int                    @id @default(autoincrement())
   cliente_id            Int
   servicio_id           Int
+  inmueble_id           Int?
   trabajador_id         Int?
   fecha_hora_programada DateTime               @db.DateTime(0)
   direccion_servicio    String                 @db.VarChar(255)
   precio_estimado       Decimal                @db.Decimal(10, 2)
-  precio_final          Decimal?               @db.Decimal(10, 2)
   estado                solicitudes_estado     @default(PENDIENTE)
   created_at            DateTime               @default(now()) @db.DateTime(0)
   updated_at            DateTime               @default(now()) @db.DateTime(0)
@@ -107,6 +107,7 @@ model solicitudes {
   notificaciones        notificaciones[]
   resenas               resenas?
   usuarios              usuarios               @relation(fields: [cliente_id], references: [id], onUpdate: NoAction, map: "fk_sol_cliente")
+  inmuebles             inmuebles?             @relation(fields: [inmueble_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_sol_inmueble")
   servicios             servicios              @relation(fields: [servicio_id], references: [id], onUpdate: NoAction, map: "fk_sol_servicio")
   trabajadores          trabajadores?          @relation(fields: [trabajador_id], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "fk_sol_trabajador")
 
@@ -114,6 +115,7 @@ model solicitudes {
   @@index([cliente_id, estado], map: "idx_sol_cliente_estado")
   @@index([estado, fecha_hora_programada], map: "idx_sol_estado_fecha")
   @@index([trabajador_id, fecha_hora_programada], map: "idx_sol_trabajador_fecha")
+  @@index([inmueble_id], map: "idx_sol_inmueble")
 }
 
 model trabajador_horarios {
@@ -154,20 +156,39 @@ model trabajadores {
 }
 
 model usuarios {
-  id                    Int                          @id @default(autoincrement())
-  rol                   usuarios_rol                 @default(CLIENTE)
-  nombre_completo       String                       @db.VarChar(120)
-  correo                String                       @unique(map: "uq_usuarios_correo") @db.VarChar(150)
-  telefono              String                       @unique(map: "uq_usuarios_telefono") @db.Char(10)
-  password_hash         String                       @db.VarChar(255)
-  foto_url              String?                      @db.VarChar(255)
-  estado_cuenta         usuarios_estado_cuenta       @default(ACTIVA)
-  estado_verificacion   usuarios_estado_verificacion @default(PENDIENTE)
-  created_at            DateTime                     @default(now()) @db.DateTime(0)
+  id                    Int                           @id @default(autoincrement())
+  rol                   usuarios_rol                  @default(CLIENTE)
+  nombre_completo       String                        @db.VarChar(120)
+  correo                String                        @unique(map: "uq_usuarios_correo") @db.VarChar(150)
+  telefono              String?                       @unique(map: "uq_usuarios_telefono") @db.Char(10)
+  password_hash         String                        @db.VarChar(255)
+  foto_url              String?                       @db.VarChar(255)
+  estado_cuenta         usuarios_estado_cuenta        @default(ACTIVA)
+  estado_verificacion   usuarios_estado_verificacion? @default(PENDIENTE)
+  created_at            DateTime                      @default(now()) @db.DateTime(0)
   documentos_cliente    documentos_cliente[]
+  inmuebles             inmuebles[]
   notificaciones        notificaciones[]
   password_reset_tokens password_reset_tokens[]
   solicitudes           solicitudes[]
+}
+
+model inmuebles {
+  id           Int            @id @default(autoincrement())
+  usuario_id   Int
+  alias        String?        @db.VarChar(100)
+  tipo         inmuebles_tipo @default(CASA)
+  direccion    String         @db.VarChar(255)
+  habitaciones Int            @default(0) @db.UnsignedTinyInt
+  banos        Int            @default(0) @db.UnsignedTinyInt
+  medios_banos Int            @default(0) @db.UnsignedTinyInt
+  pisos        Int            @default(1) @db.UnsignedTinyInt
+  created_at   DateTime       @default(now()) @db.DateTime(0)
+  updated_at   DateTime       @default(now()) @db.DateTime(0)
+  usuarios     usuarios       @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_inmueble_usuario")
+  solicitudes  solicitudes[]
+
+  @@index([usuario_id], map: "idx_inmueble_usuario")
 }
 
 enum usuarios_rol {
@@ -218,4 +239,10 @@ enum solicitudes_estado {
   REALIZADO
   CANCELADO
   RECHAZADO
+}
+
+enum inmuebles_tipo {
+  CASA
+  OFICINA
+  DEPARTAMENTO
 }
